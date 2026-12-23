@@ -73,6 +73,40 @@ d.score(text); d.explain(text)
 
 Offline tests: `pip install pytest && python -m pytest tests`
 
+## Training data and papers
+
+| Examples | Mini | Small |
+|---|---:|---:|
+| With a written explanation | 37,612 | 27,741 |
+| Verdict only | 101,417 | 68,955 |
+| **Total** | **139,029** | **96,696** |
+
+The explanations come from our preprint, [Frontier models need only one text to unmask its human or AI author](https://arxiv.org/abs/2611.26216), where Claude Opus 5.5 and GPT-6.1 Sol wrote them. Judging ideas separately from prose, and most of the benchmark documents, come from [IdeaLens](https://arxiv.org/abs/2610.06778). The rest is [Anagram Training](https://huggingface.co/datasets/cal-data-audit/anagram-training). The model pages break this down by source.
+
+Please cite both papers:
+
+```bibtex
+@misc{rajendhran2026idealensdetectingaiideas,
+      title={IdeaLens: Detecting AI Ideas in Long-form Writing},
+      author={Rishanth Rajendhran and Minjoon Choi and Jenna Russell and Ramya Namuduri and Deniz Bölöni-Turgut and Marzena Karpinska and John Wieting and Mohit Iyyer},
+      year={2026},
+      eprint={2610.06778},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2610.06778},
+}
+
+@misc{desai2026frontiermodelsneedtext,
+      title={Frontier models need only one text to unmask its human or AI author},
+      author={Atrey Desai and Deniz Bölöni-Turgut and Ty Brassington and Minjoon Choi and Jenna Russell and Rishanth Rajendhran and Bradley Emi and Hila Gonen and Hal Daumé III and John Wieting and Marzena Karpinska and Mohit Iyyer},
+      year={2026},
+      eprint={2611.26216},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2611.26216},
+}
+```
+
 ## Licences
 
 - **Code:** [Apache 2.0](LICENSE).
