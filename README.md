@@ -18,7 +18,7 @@ The two detection rows use the default cutoffs, and the news labels come from Pa
 ## Install
 
 ```bash
-git clone https://github.com/miyyer/idealens-inkling && cd idealens-inkling
+git clone https://github.com/miyyer/IdeaLens-2 && cd IdeaLens-2
 pip install -r requirements.txt
 ```
 
