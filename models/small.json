@@ -1,6 +1,6 @@
 {
   "name": "small",
-  "adapter": "mohitiyyer/idealens-inkling-2-small",
+  "adapter": "ideadetector/IdeaLens-2",
   "base_model": "thinkingmachines/Inkling-2-Small",
   "tinker_base_model": "thinkingmachines/Inkling-2-Small",
   "lora_rank": 32,

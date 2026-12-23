@@ -1,4 +1,4 @@
-"""Score a text with IdeaLens-Inkling: did a human or an AI supply the ideas, and the prose?
+"""Score a text with IdeaLens 2: did a human or an AI supply the ideas, and the prose?
 
   python idealens.py import --model mini                              # copy the adapter into your Tinker account
   python idealens.py score article.txt --model mini                   # score on Tinker
