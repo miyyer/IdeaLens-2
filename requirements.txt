@@ -1,0 +1,5 @@
+tinker>=0.42
+tml-renderers>=0.5
+torch
+huggingface_hub
+requests
