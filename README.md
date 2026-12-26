@@ -61,7 +61,7 @@ Small would need `--model-path thinkingmachines/Inkling-2-Small --tp-size 4` on 
 
 A score at or above the cutoff counts as AI, for ideas and for prose. Mini has a higher Catch more cutoff because at 0.70 it flagged 189 of 1,143 student essays written before ChatGPT. IdeaLens 2 flagged 1 of them at that cutoff. The model pages list the results for every mode.
 
-We picked these cutoffs after looking at the results on those pages. Before December 26, 2026, each model had separate cutoffs for ideas and prose, set by a target false-positive rate (`--fpr`). They are in the [earlier version](https://github.com/miyyer/IdeaLens-2/tree/98d0512).
+Before December 26, 2026, each model had separate cutoffs for ideas and prose, set by a target false-positive rate (`--fpr`). They are in the [earlier version](https://github.com/miyyer/IdeaLens-2/tree/98d0512).
 
 ## Reading the output
 
