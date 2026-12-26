@@ -22,9 +22,10 @@ def test_prose_averages_over_both_ideas_letters():
 
 
 def test_flags_include_the_cutoff_itself():
-    for name in ("mini", "small"):
+    for name, catch_more in (("mini", .8), ("small", .7)):
         cfg = il.load_config(name)
-        for r in il.RATES:
+        assert [list(cfg["cutoffs"][a].items()) for a in ("ideas", "prose")] == [list(zip(il.MODES, (catch_more, .85, .95)))] * 2
+        for r in il.MODES:
             at = {a: cfg["cutoffs"][a][r] for a in ("ideas", "prose")}
             below = {a: math.nextafter(v, 0) for a, v in at.items()}
             assert all(x["flags"][r] for x in il.flags(at, cfg).values())
@@ -35,3 +36,10 @@ def test_explanation_parsing():
     s = il.parse_explanation('A H\nIDEAS\nQUOTE: "red thread"\nQUOTE: "blue"\nDECISIVE: One.\nPROSE\nDECISIVE: Two.<|end_message|><|content_model_end_sampling|>', TEXT)["sections"]
     assert [q["in_document"] for q in s["ideas"]["quotes"]] == [True, False]
     assert s["ideas"]["decisive"] == "One." and s["prose"]["decisive"] == "Two."
+
+
+def test_the_mode_decides_the_call():
+    cfg = il.load_config("mini")
+    got = {m: il.flags({"ideas": .9, "prose": .82}, cfg, m) for m in il.MODES}
+    assert [(got[m]["ideas"]["ai"], got[m]["prose"]["ai"]) for m in il.MODES] == [(True, True), (True, False), (False, False)]
+    assert il.flags({"ideas": .9, "prose": .82}, cfg) == got["default"]

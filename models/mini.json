@@ -21,16 +21,16 @@
   },
   "cutoffs": {
     "ideas": {
-      "0.05": 0.0884275980812669,
-      "0.01": 0.7196923347014225,
-      "0.001": 0.9949253866572465
+      "catch_more": 0.8,
+      "default": 0.85,
+      "cautious": 0.95
     },
     "prose": {
-      "0.05": 0.7543711692849977,
-      "0.01": 0.8287152316287429,
-      "0.001": 0.966018724653057
+      "catch_more": 0.8,
+      "default": 0.85,
+      "cautious": 0.95
     }
   },
-  "cutoff_rule": "flag when p_ai >= cutoff; keys are the target false-positive rates on human text",
+  "cutoff_rule": "flag when p_ai >= cutoff; keys are the modes",
   "calibrated_on": "Tinker"
 }

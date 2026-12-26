@@ -8,12 +8,12 @@ Scoring code for two detectors of AI-written text. Each answers two questions se
 |---|---|---|
 | Adapter size | 1.5 GB | 16.7 GB |
 | Base model | Inkling 2 Mini, about 20 GB, one GPU | Inkling 2 Small, about 500 GB of GPU memory |
-| Pre-ChatGPT writing flagged | 24 of 25,000 | 26 of 25,000 |
-| AI articles caught in recent news | 149 of 188 | 168 of 188 |
+| Pre-ChatGPT writing flagged | 19 of 25,000 | 13 of 25,000 |
+| AI articles caught in recent news | 148 of 188 | 165 of 188 |
 | Evidence items that misstate the text | 9.0% | 2.8% |
 | Start here if | you want your own hardware, or low cost | you want the best accuracy and explanations, on Tinker |
 
-The two detection rows use the default cutoffs, and the news labels come from Pangram 4.1. The evidence row is from an audit of 120 documents, counting items that two AI judges both called false. The model pages have full results and limits. In the commands below, `--model small` is IdeaLens 2 and `--model mini` is IdeaLens 2 Mini.
+The two detection rows use Default mode, and the news labels come from Pangram 4.1. The evidence row is from an audit of 120 documents, counting items that two AI judges both called false. The model pages have full results and limits. In the commands below, `--model small` is IdeaLens 2 and `--model mini` is IdeaLens 2 Mini.
 
 ## Install
 
@@ -51,15 +51,27 @@ python idealens.py score article.txt --model mini --sglang http://127.0.0.1:3000
 
 Small would need `--model-path thinkingmachines/Inkling-2-Small --tp-size 4` on four H200-class GPUs. We suggest Tinker instead. vLLM cannot load these adapters on the public compressed weights, because they also cover the expert layers.
 
+## Modes
+
+| Mode | `--mode` | Mini cutoff | IdeaLens 2 cutoff |
+|---|---|---:|---:|
+| Catch more | `catch_more` | 0.80 | 0.70 |
+| Default | `default` | 0.85 | 0.85 |
+| Cautious | `cautious` | 0.95 | 0.95 |
+
+A score at or above the cutoff counts as AI, for ideas and for prose. Mini has a higher Catch more cutoff because at 0.70 it flagged 189 of 1,143 student essays written before ChatGPT. IdeaLens 2 flagged 1 of them at that cutoff. The model pages list the results for every mode.
+
+We picked these cutoffs after looking at the results on those pages. Before December 26, 2026, each model had separate cutoffs for ideas and prose, set by a target false-positive rate (`--fpr`). They are in the [earlier version](https://github.com/miyyer/IdeaLens-2/tree/98d0512).
+
 ## Reading the output
 
 ```json
-{"ideas": {"p_ai": 0.02, "ai": false, "cutoff": 0.7197, "flags": {"0.05": false, "0.01": false, "0.001": false}},
- "prose": {"p_ai": 0.99, "ai": true,  "cutoff": 0.8287, "flags": {"0.05": true,  "0.01": true,  "0.001": true}}}
+{"ideas": {"p_ai": 0.02, "ai": false, "cutoff": 0.85, "flags": {"catch_more": false, "default": false, "cautious": false}},
+ "prose": {"p_ai": 0.99, "ai": true,  "cutoff": 0.85, "flags": {"catch_more": true,  "default": true,  "cautious": true}}}
 ```
 
 - `p_ai` is the probability the model gives to "AI". It is not calibrated, so compare it with the cutoff and do not read it as a chance.
-- `flags` gives the call at each target false-positive rate on human text. `ai` is the one you chose with `--fpr` (default 0.01).
+- `flags` gives the call in each mode. `ai` is the call in the mode you chose with `--mode`.
 - Each model has its own prompt and cutoffs, in `models/`. They are not interchangeable.
 
 A flag is evidence, not proof. Do not use it alone to accuse someone or to make decisions about grades, jobs or publication.

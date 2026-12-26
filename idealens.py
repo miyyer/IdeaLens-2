@@ -4,6 +4,7 @@
   python idealens.py score article.txt --model mini                   # score on Tinker
   python idealens.py score article.txt --model mini --sglang http://127.0.0.1:30000
   python idealens.py score article.txt --model mini --explain         # also write out the evidence
+  python idealens.py score article.txt --model mini --mode cautious   # flag less
 
 The model answers with two letters, ideas then prose (H human, A AI). We read the probabilities of those
 letters instead of sampling them, and compare each probability with a fixed cutoff.
@@ -13,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RATES = ("0.05", "0.01", "0.001")
+MODES = ("catch_more", "default", "cautious")  # from the lowest cutoff to the highest
 HEADER = [200001, 200004]  # opens the model's turn as plain text, so it answers without thinking first
 MAX_REPLY = 5600
 
@@ -60,11 +61,11 @@ def combine(first, second_if_h, second_if_a):
     return {"ideas": ideas, "prose": (1 - ideas) * share(second_if_h) + ideas * share(second_if_a)}
 
 
-def flags(scores, cfg, fpr="0.01"):
+def flags(scores, cfg, mode="default"):
     out = {}
     for axis, p in scores.items():
         cuts = cfg["cutoffs"][axis]
-        out[axis] = {"p_ai": p, "ai": p >= cuts[fpr], "cutoff": cuts[fpr], "flags": {r: p >= cuts[r] for r in RATES}}
+        out[axis] = {"p_ai": p, "ai": p >= cuts[mode], "cutoff": cuts[mode], "flags": {m: p >= cuts[m] for m in MODES}}
     return out
 
 
@@ -143,8 +144,8 @@ class Detector:
     def __init__(self, cfg, backend):
         self.cfg, self.backend, self.renderer = cfg, backend, renderer(cfg)
 
-    def score(self, text, fpr="0.01"):
-        return flags(combine(*self.backend.letters(prompt_ids(self.cfg, text, self.renderer))), self.cfg, fpr)
+    def score(self, text, mode="default"):
+        return flags(combine(*self.backend.letters(prompt_ids(self.cfg, text, self.renderer))), self.cfg, mode)
 
     def explain(self, text):
         """The model picks its own letters here, so they can differ from the flags. Use the flags for decisions."""
@@ -192,7 +193,7 @@ def main():
     where = sc.add_mutually_exclusive_group()
     where.add_argument("--sglang", metavar="URL", help="score on your own SGLang server")
     where.add_argument("--tinker", metavar="PATH", help="sampler path on Tinker (default: the one saved by import)")
-    sc.add_argument("--fpr", choices=RATES, default="0.01", help="target false-positive rate (default 0.01)")
+    sc.add_argument("--mode", choices=MODES, default="default", help="how high a score must be to count as AI (see the README)")
     sc.add_argument("--explain", action="store_true", help="also generate the evidence behind the call")
     for p in (imp, sc):
         p.add_argument("--model", choices=("mini", "small"), default="mini")
@@ -211,7 +212,7 @@ def main():
             sys.exit(f"Run `python idealens.py import --model {a.model}` first, or pass --tinker or --sglang.")
         backend = Tinker(cfg, a.tinker or json.loads(saved_path(a.model).read_text())["sampler"])
     d = Detector(cfg, backend)
-    out = d.score(text, a.fpr)
+    out = d.score(text, a.mode)
     if a.explain:
         out["explanation"] = d.explain(text)
     print(json.dumps(out, indent=2, ensure_ascii=False))
