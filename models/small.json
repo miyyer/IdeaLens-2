@@ -19,18 +19,28 @@
       "A": 149897
     }
   },
-  "cutoffs": {
+  "thresholds": {
     "ideas": {
-      "catch_more": 0.7,
-      "default": 0.85,
-      "cautious": 0.95
+      "ai": {
+        "short": 0.9,
+        "long": 0.5
+      }
     },
     "prose": {
-      "catch_more": 0.7,
-      "default": 0.85,
-      "cautious": 0.95
+      "ai_assisted": {
+        "short": 0.95,
+        "long": 0.77
+      },
+      "ai": {
+        "short": 0.98,
+        "long": 0.98
+      }
     }
   },
-  "cutoff_rule": "flag when p_ai >= cutoff; keys are the modes",
+  "threshold_words": {
+    "short": 75,
+    "long": 125
+  },
+  "threshold_rule": "the label is the highest one whose threshold p_ai reaches, otherwise human; 'short' applies up to 75 words, 'long' from 125 words, with a straight line between; words = len(text.split())",
   "calibrated_on": "Tinker"
 }

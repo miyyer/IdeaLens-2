@@ -7,14 +7,15 @@
   python idealens.py score article.txt --model mini --mode cautious   # flag less
 
 The model answers with two letters, ideas then prose (H human, A AI). We read the probabilities of those
-letters instead of sampling them, and compare each probability with a fixed cutoff.
+letters instead of sampling them, and compare each probability with fixed thresholds. IdeaLens 2 labels ideas
+human or AI, and prose human, AI-assisted or AI. IdeaLens 2 Mini flags each one as AI or not, in three modes.
 """
 import argparse, json, math, re, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-MODES = ("catch_more", "default", "cautious")  # from the lowest cutoff to the highest
+MODES = ("catch_more", "default", "cautious")  # IdeaLens 2 Mini only, from the lowest cutoff to the highest
 HEADER = [200001, 200004]  # opens the model's turn as plain text, so it answers without thinking first
 MAX_REPLY = 5600
 
@@ -61,6 +62,22 @@ def combine(first, second_if_h, second_if_a):
     return {"ideas": ideas, "prose": (1 - ideas) * share(second_if_h) + ideas * share(second_if_a)}
 
 
+def thresholds(cfg, axis, words):
+    """The thresholds for a text of this length, from the lowest label to the highest. Short texts need higher scores."""
+    short, long = cfg["threshold_words"]["short"], cfg["threshold_words"]["long"]
+    w = min(1.0, max(0.0, (long - words) / (long - short)))
+    return {label: round(w * t["short"] + (1 - w) * t["long"], 6) for label, t in cfg["thresholds"][axis].items()}
+
+
+def labels(scores, cfg, words):
+    """The label is the highest one whose threshold the score reaches."""
+    out = {}
+    for axis, p in scores.items():
+        lines = thresholds(cfg, axis, words)
+        out[axis] = {"p_ai": p, "label": ["human", *(k for k, t in lines.items() if p >= t)][-1], "thresholds": lines}
+    return out
+
+
 def flags(scores, cfg, mode="default"):
     out = {}
     for axis, p in scores.items():
@@ -82,7 +99,7 @@ def parse_explanation(reply, text):
 
 
 class Tinker:
-    """Runs on Tinker, where the cutoffs were set."""
+    """Runs on Tinker, where the thresholds were set."""
 
     def __init__(self, cfg, path):
         import tinker
@@ -144,11 +161,14 @@ class Detector:
     def __init__(self, cfg, backend):
         self.cfg, self.backend, self.renderer = cfg, backend, renderer(cfg)
 
-    def score(self, text, mode="default"):
-        return flags(combine(*self.backend.letters(prompt_ids(self.cfg, text, self.renderer))), self.cfg, mode)
+    def score(self, text, mode=None):
+        if mode and "thresholds" in self.cfg:
+            raise ValueError("IdeaLens 2 has no modes. They are only for IdeaLens 2 Mini.")
+        scores = combine(*self.backend.letters(prompt_ids(self.cfg, text, self.renderer)))
+        return labels(scores, self.cfg, len(text.split())) if "thresholds" in self.cfg else flags(scores, self.cfg, mode or "default")
 
     def explain(self, text):
-        """The model picks its own letters here, so they can differ from the flags. Use the flags for decisions."""
+        """The model picks its own letters here, so they can differ from the scores. Use the scores for decisions."""
         tokens = self.backend.reply(prompt_ids(self.cfg, text, self.renderer), list(self.renderer.stop()))
         return parse_explanation(self.renderer.tokenizer.decode(tokens), text)
 
@@ -193,7 +213,7 @@ def main():
     where = sc.add_mutually_exclusive_group()
     where.add_argument("--sglang", metavar="URL", help="score on your own SGLang server")
     where.add_argument("--tinker", metavar="PATH", help="sampler path on Tinker (default: the one saved by import)")
-    sc.add_argument("--mode", choices=MODES, default="default", help="how high a score must be to count as AI (see the README)")
+    sc.add_argument("--mode", choices=MODES, help="Mini only: how high a score must be to count as AI (see the README)")
     sc.add_argument("--explain", action="store_true", help="also generate the evidence behind the call")
     for p in (imp, sc):
         p.add_argument("--model", choices=("mini", "small"), default="mini")
@@ -204,6 +224,8 @@ def main():
         saved_path(a.model).write_text(json.dumps({"sampler": path}, indent=1) + "\n")
         print(path)
         return
+    if a.mode and "thresholds" in cfg:
+        sys.exit("--mode is only for IdeaLens 2 Mini. IdeaLens 2 gives labels instead.")
     text = sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8")
     if a.sglang:
         backend = SGLang(cfg, a.sglang)

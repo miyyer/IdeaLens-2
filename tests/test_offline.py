@@ -22,14 +22,40 @@ def test_prose_averages_over_both_ideas_letters():
 
 
 def test_flags_include_the_cutoff_itself():
-    for name, catch_more in (("mini", .8), ("small", .7)):
-        cfg = il.load_config(name)
-        assert [list(cfg["cutoffs"][a].items()) for a in ("ideas", "prose")] == [list(zip(il.MODES, (catch_more, .85, .95)))] * 2
-        for r in il.MODES:
-            at = {a: cfg["cutoffs"][a][r] for a in ("ideas", "prose")}
-            below = {a: math.nextafter(v, 0) for a, v in at.items()}
-            assert all(x["flags"][r] for x in il.flags(at, cfg).values())
-            assert not any(x["flags"][r] for x in il.flags(below, cfg).values())
+    cfg = il.load_config("mini")
+    assert [list(cfg["cutoffs"][a].items()) for a in ("ideas", "prose")] == [list(zip(il.MODES, (.8, .85, .95)))] * 2
+    for r in il.MODES:
+        at = {a: cfg["cutoffs"][a][r] for a in ("ideas", "prose")}
+        below = {a: math.nextafter(v, 0) for a, v in at.items()}
+        assert all(x["flags"][r] for x in il.flags(at, cfg).values())
+        assert not any(x["flags"][r] for x in il.flags(below, cfg).values())
+
+
+def test_thresholds_depend_on_length():
+    cfg = il.load_config("small")
+    want = {1: (.9, .95, .98), 75: (.9, .95, .98), 100: (.7, .86, .98), 125: (.5, .77, .98), 5000: (.5, .77, .98)}
+    for words, (ideas, assisted, ai) in want.items():
+        assert il.thresholds(cfg, "ideas", words) == {"ai": ideas}
+        assert il.thresholds(cfg, "prose", words) == {"ai_assisted": assisted, "ai": ai}
+
+
+def test_the_label_is_the_highest_threshold_reached():
+    cfg = il.load_config("small")
+    label = lambda ideas, prose, words: tuple(x["label"] for x in il.labels({"ideas": ideas, "prose": prose}, cfg, words).values())
+    assert label(.5, .98, 300) == ("ai", "ai")
+    assert label(math.nextafter(.5, 0), math.nextafter(.98, 0), 300) == ("human", "ai_assisted")
+    assert label(.8, .8, 300) == ("ai", "ai_assisted")
+    assert label(.8, .8, 60) == ("human", "human")
+
+
+def test_idealens_2_has_no_modes():
+    d = il.Detector.__new__(il.Detector)
+    d.cfg = il.load_config("small")
+    try:
+        d.score(TEXT, "cautious")
+    except ValueError:
+        return
+    raise AssertionError("a mode was accepted")
 
 
 def test_explanation_parsing():
