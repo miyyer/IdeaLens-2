@@ -34,7 +34,7 @@ python idealens.py score article.txt --model mini --explain
 
 Storage is free up to 100 GB on Tinker's free plan and billed on the paid plan. Small takes about 17 GB. Paid models also cost tokens. Mini uses Tinker's free model ID by default. Use `--base-model` to change it.
 
-**Tested:** importing Mini this way gave the same scores as our original on all 24 texts we compared. We have not tried importing Small, though it uses the same steps.
+**Tested:** importing Mini this way gave the same scores as our original on all 24 texts we compared.
 
 ## Score on your own GPU
 
